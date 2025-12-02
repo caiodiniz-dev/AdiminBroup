@@ -1,0 +1,64 @@
+<!-- ADICIONE ISSO NO SEU index.html DO SITE BROUP -->
+<script>
+// API para receber orçamentos do seu painel administrativo
+const API_ADMIN_URL = 'https://caiodiniz-dev.github.io/ADMBroup/';
+
+// Função para enviar orçamento ao painel admin
+function enviarOrcamentoAdmin(dados) {
+    console.log('[v0] Enviando orçamento:', dados);
+    
+    // Abre iframe oculto para receber dados
+    const iframe = document.createElement('iframe');
+    iframe.name = 'receptor-' + Date.now();
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    
+    // Aguarda o iframe carregar
+    iframe.onload = () => {
+        console.log('[v0] iframe carregado, enviando dados');
+        iframe.contentWindow.postMessage(
+            { tipo: 'novoOrcamento', dados: dados },
+            '*'
+        );
+        
+        // Remove iframe após enviar
+        setTimeout(() => {
+            document.body.removeChild(iframe);
+        }, 1000);
+    };
+    
+    iframe.src = API_ADMIN_URL + 'receber.html';
+}
+
+// Intercepta o formulário de orçamento existente
+function submitQuote(e) {
+    e.preventDefault();
+    
+    const serviceName = document.getElementById("serviceName")?.value || "Serviço Geral";
+    const clientName = document.getElementById("clientName").value;
+    const clientPhone = document.getElementById("clientPhone").value;
+    const clientEmail = document.getElementById("clientEmail").value;
+    const serviceDescription = document.getElementById("serviceDescription").value;
+    
+    const dados = {
+        nome: clientName,
+        email: clientEmail,
+        telefone: clientPhone,
+        mensagem: serviceDescription,
+        servico: serviceName,
+        data: new Date().toLocaleString('pt-BR')
+    };
+    
+    console.log('[v0] Dados do orçamento:', dados);
+    
+    // Envia ao painel admin
+    enviarOrcamentoAdmin(dados);
+    
+    // Mostra mensagem de sucesso
+    alert("✓ Orçamento enviado com sucesso!\nNossos consultores entrarão em contato em breve.");
+    
+    // Fecha modal e reseta form
+    closeQuoteModal();
+    document.getElementById("quoteForm").reset();
+}
+</script>

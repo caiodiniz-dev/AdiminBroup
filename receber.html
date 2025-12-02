@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receber Orçamentos</title>
+</head>
+<body>
+    <script src="database.js"></script>
+    <script src="api.js"></script>
+    <script>
+        async function processarOrcamento(dados) {
+            try {
+                console.log('[v0] Orçamento recebido:', dados)
+                
+                if (!dados.nome || !dados.email || !dados.telefone || !dados.mensagem) {
+                    throw new Error('Dados inválidos: campos obrigatórios faltando')
+                }
+
+                // Aguardar inicialização
+                if (window.dbManager && window.dbManager.initPromise) {
+                    await window.dbManager.initPromise
+                } else {
+                    throw new Error('DatabaseManager não está disponível')
+                }
+
+                if (!window.salvarEObterOrcamentos) {
+                    throw new Error('API não está disponível')
+                }
+
+                const resultado = await window.salvarEObterOrcamentos.salvar({
+                    nome: dados.nome.trim(),
+                    email: dados.email.trim(),
+                    telefone: dados.telefone.trim(),
+                    mensagem: dados.mensagem.trim(),
+                    servico: dados.servico || "Geral",
+                    respondido: false,
+                    data: new Date().toISOString()
+                })
+
+                console.log('[v0] Orçamento salvo com sucesso:', resultado)
+
+                return {
+                    sucesso: true,
+                    mensagem: 'Orçamento recebido com sucesso!',
+                    id: resultado
+                }
+            } catch (erro) {
+                console.error('[v0] Erro ao processar orçamento:', erro)
+                return {
+                    sucesso: false,
+                    mensagem: 'Erro: ' + erro.message
+                }
+            }
+        }
+
+        window.addEventListener('message', async (event) => {
+            console.log('[v0] Mensagem postMessage recebida de:', event.origin)
+            
+            const dados = event.data
+            const resultado = await processarOrcamento(dados)
+            
+            // Responder ao site que enviou a mensagem
+            if (event.source) {
+                event.source.postMessage(resultado, '*')
+                console.log('[v0] Resposta enviada:', resultado)
+            }
+        })
+
+        console.log('[v0] receber.html carregado e pronto para receber orçamentos')
+    </script>
+</body>
+</html>
